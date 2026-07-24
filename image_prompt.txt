@@ -1,0 +1,24 @@
+ASSETWISE LED Background — Image Generation Prompt
+=====================================================
+Target filename: 6.jpg
+Recommended aspect ratio: 9:16 (portrait, for vertical LED screen)
+Recommended resolution: 1080x1920 px or higher
+
+--- PROMPT ---
+
+A wide-angle, photorealistic architectural rendering of a modern luxury residential complex development at golden hour. The foreground features a large, beautifully designed resort-style swimming pool with clear turquoise water. One section includes an infinity-edge pool, while the adjacent section is a shallow lagoon area with an elegant, swirling orange and yellow water slide. Two luxurious modern lounge chairs with rich purple upholstery rest on the pool deck. The landscaping is lush and meticulous, with neat beds of purple lavender flowers, palm trees, and native shrubs. The mid-ground showcases the residential complex: a cluster of low-rise (3-story) contemporary gabled-roof clubhouses with expansive triangular glass facades and warm wooden accents, integrated with a large, multi-story (7-8 story) modern apartment tower featuring a sophisticated purple and grey color scheme and clean geometric windows. All building lights are glowing from within, creating a warm, inhabited atmosphere. The background is a dense, prominent cityscape of modern high-rise skyscrapers under a clear blue sky, extending along the horizon. The lighting is harmonious golden hour. At the bottom center, a clear white text bar reads 'ASSETWISE | LUXURY LIVING COMPLE'. All architectural forms are precise, and the textures of the stone, wood, glass, and water are highly detailed.
+
+--- USAGE NOTES ---
+
+1. Save the generated image as: D:\Programe\6.jpg
+2. The HTML file (assetwise_combined.html) is already configured to use '6.jpg' as the LED screen background
+3. The overlay (white at 0.25-0.45 opacity, dark navy at bottom 0.75) is already in place for text readability
+
+--- RECOMMENDED TOOLS ---
+
+- ChatGPT (DALL-E 3)
+- Midjourney
+- Leonardo.ai
+- Microsoft Copilot Image Creator
+- Google Gemini Imagen
+- Stable Diffusion (ComfyUI / Automatic1111)
