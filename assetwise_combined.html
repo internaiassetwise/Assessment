@@ -2012,7 +2012,14 @@ input, select, textarea {
 }
 .modal-hero-status {
   position: absolute;
-  bottom: 14px; left: 14px;
+  /* .project-status already sets top/right for the card corner. Without
+     clearing them, the badge inherits all four offsets and an auto-sized
+     absolute box stretches to fill the hero instead of hugging its text. */
+  top: auto;
+  right: auto;
+  bottom: 14px;
+  left: 14px;
+  width: auto;
   font-size: 0.85rem;
   font-weight: 700;
   padding: 6px 12px;
