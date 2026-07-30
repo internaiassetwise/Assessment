@@ -6,6 +6,12 @@
 <title>AssetWise - ระบบคำนวณวงเงินกู้ & แนะนำโครงการ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Every project photo lives on i.postimg.cc and the QR codes on
+     api.qrserver.com. Opening the connections now means the first card image
+     does not pay for DNS + TLS on top of its download. -->
+<link rel="preconnect" href="https://i.postimg.cc" crossorigin />
+<link rel="dns-prefetch" href="https://i.postimg.cc" />
+<link rel="dns-prefetch" href="https://api.qrserver.com" />
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700;800;900&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
 /* ============ SHARED BASE ============ */
@@ -1170,13 +1176,10 @@ body.calc-mode .container {
   align-items: center;
   justify-content: center;
 }
-.project-image-text {
-  font-size: 2.75rem;
-  font-weight: 800;
-  color: white;
-  letter-spacing: -0.05em;
-  opacity: 0.9;
-}
+/* The brand wordmark used to be painted over the photo, but every project
+   photo already carries the brand's own signage — it read as a duplicate
+   label sitting on top of the building. Removed; the eyebrow above the
+   project name carries the brand instead. */
 .project-tag {
   position: absolute;
   top: 14px; left: 14px;
@@ -2309,6 +2312,53 @@ input, select, textarea {
 
 /* The gold brand label sits on white — #C5A572 is 2.1:1 there */
 .project-brand { color: var(--aw-accent-dark); }
+
+/* =====================================================
+   IMAGE LOADING — the cards used to show a flat brand
+   gradient for a beat before the photo arrived, which
+   read as "empty" rather than "loading".
+   ===================================================== */
+/* Was an inline style attribute on every one of 37 cards */
+.project-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.project-photo,
+.modal-hero img {
+  opacity: 0;
+  transition: opacity 260ms var(--aw-ease);
+}
+.project-photo.is-loaded { opacity: 0.95; }
+.modal-hero img.is-loaded { opacity: 1; }
+
+/* Shimmer sits under the photo and is covered as it fades in. Signals
+   "coming" instead of leaving a dead colour block. */
+.project-image::after,
+.modal-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg,
+    rgba(255,255,255,0) 20%,
+    rgba(255,255,255,0.22) 50%,
+    rgba(255,255,255,0) 80%);
+  background-size: 220% 100%;
+  animation: imgShimmer 1.4s linear infinite;
+  pointer-events: none;
+}
+.project-image.img-ready::after,
+.modal-hero.img-ready::after { content: none; }
+@keyframes imgShimmer {
+  from { background-position: 120% 0; }
+  to   { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .project-image::after, .modal-hero::after { animation: none; }
+  .project-photo, .modal-hero img { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -3075,6 +3125,113 @@ function renderResults() {
   }
 }
 
+// ============ IMAGE PREWARMING ============
+// The cards used to sit on a blank gradient after "คำนวณ" because the photo
+// requests only started once the cards were inserted into the DOM. The 37
+// photos total ~20MB, so blanket-prefetching them is not an option. Instead
+// we warm just the images the user is about to see: the form already tells us
+// the budget, so the same ranking renderProjects() uses can run early and
+// pull those photos into the HTTP cache while the user is still typing.
+
+const EAGER_IMAGE_COUNT = 6;   // cards above the fold on a kiosk panel
+const PREWARM_COUNT = 12;      // recommended slice (9) plus a little headroom
+const PREWARM_CONCURRENCY = 4;
+
+const warmedImages = new Set();
+let prewarmQueue = [];
+let prewarmActive = 0;
+
+function markImageReady(img) {
+  img.classList.add('is-loaded');
+  const holder = img.closest('.project-image, .modal-hero');
+  if (holder) holder.classList.add('img-ready');
+  if (img.currentSrc) warmedImages.add(img.currentSrc);
+}
+
+function markImageFailed(img) {
+  img.style.display = 'none';
+  // Stop the shimmer too, otherwise a dead URL animates forever
+  const holder = img.closest('.project-image, .modal-hero');
+  if (holder) holder.classList.add('img-ready');
+}
+
+// Skip bulk warming when the user has asked to save data or the link is slow
+function prewarmAllowed() {
+  const c = navigator.connection;
+  if (!c) return true;
+  if (c.saveData) return false;
+  return !/(^|-)(2g|slow-2g)$/.test(c.effectiveType || '');
+}
+
+function pumpPrewarm() {
+  while (prewarmActive < PREWARM_CONCURRENCY && prewarmQueue.length) {
+    const url = prewarmQueue.shift();
+    if (!url || warmedImages.has(url)) continue;
+    warmedImages.add(url);
+    prewarmActive++;
+    const img = new Image();
+    if ('fetchPriority' in img) img.fetchPriority = 'low';
+    const done = () => { prewarmActive--; pumpPrewarm(); };
+    img.onload = done;
+    img.onerror = done;
+    img.src = url;
+  }
+}
+
+// Rank exactly the way renderProjects() does, so the photos we warm are the
+// photos that will actually be rendered
+function prewarmForBudget(budgetMillion) {
+  if (!budgetMillion || !prewarmAllowed() || typeof PROJECTS === 'undefined') return;
+  const ranked = PROJECTS
+    .filter(p => p.image && p.priceMin <= budgetMillion * NEAR_BUDGET_FACTOR && p.priceMax >= budgetMillion * 0.3)
+    .sort((a, b) => {
+      const aIn = a.priceMin <= budgetMillion ? 1 : 0;
+      const bIn = b.priceMin <= budgetMillion ? 1 : 0;
+      if (aIn !== bIn) return bIn - aIn;
+      return Math.abs(a.priceMin - budgetMillion) - Math.abs(b.priceMin - budgetMillion);
+    })
+    .slice(0, PREWARM_COUNT)
+    .map(p => p.image)
+    .filter(u => !warmedImages.has(u));
+
+  if (!ranked.length) return;
+  prewarmQueue = ranked.concat(prewarmQueue);
+  pumpPrewarm();
+}
+
+// Budget implied by whatever is currently in the form — mirrors calculateLoan()
+function currentBudgetMillion() {
+  const income = getNumber('income');
+  const debt = getNumber('debt');
+  if (income <= 0) return 0;
+  const disposable = (income * 0.7) - debt;
+  if (disposable <= 0) return 0;
+  return ((disposable / 6300) * 1000000) / 1000000;
+}
+
+function schedulePrewarm() {
+  const run = () => prewarmForBudget(currentBudgetMillion());
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1200 });
+  else setTimeout(run, 200);
+}
+
+function setupImagePrewarm() {
+  // Warm for the default form values immediately: on a kiosk the user spends
+  // several seconds on the poster screen, which is free network time.
+  schedulePrewarm();
+
+  // Re-warm as the numbers change, so whatever they finally submit is cached
+  let t = null;
+  ['income', 'debt'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      clearTimeout(t);
+      t = setTimeout(schedulePrewarm, 500);
+    });
+  });
+}
+
 // ============ BUDGET TIERS ============
 // A project just over the ceiling is a different conversation from one far
 // out of reach, so the flat in/out split becomes three bands.
@@ -3135,20 +3292,24 @@ function renderProjects() {
     return;
   }
 
-  projectGrid.innerHTML = displayProjects.map(p => {
+  projectGrid.innerHTML = displayProjects.map((p, i) => {
     const isRecommended = recommended.includes(p) && currentFilter === 'recommended';
     const tier = BUDGET_TIERS[budgetTier(p.priceMin, budgetMillion)];
     const featuresText = (p.features || []).slice(0, 3).join(' • ').trim();
+    // The first cards are what the user lands on, so they fetch eagerly at
+    // high priority; the rest stay lazy so 37 photos (20MB) never load at once.
+    const eager = i < EAGER_IMAGE_COUNT;
     return `
       <div class="project-card ${isRecommended ? 'recommended' : ''}">
-        <div class="project-image" style="background-image: ${getBrandGradient(p.type)};">
-          <img src="${esc(p.image || '')}" alt="ภาพโครงการ ${esc(p.name)}" loading="lazy" decoding="async" onerror="this.style.display='none';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.95;" />
+        <div class="project-image${p.image ? '' : ' img-ready'}" style="background-image: ${getBrandGradient(p.type)};">
+          ${p.image ? `<img class="project-photo" src="${esc(p.image)}" alt="ภาพโครงการ ${esc(p.name)}"
+               loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'low'}" decoding="async"
+               onload="markImageReady(this)" onerror="markImageFailed(this)" />` : ''}
           <div class="project-tag">${esc(p.tag)}</div>
           <div class="project-status ${tier.cls}">
             <svg class="icon" aria-hidden="true"><use href="${tier.icon}"/></svg>
             <span>${tier.badge}</span>
           </div>
-          <div class="project-image-text" style="z-index:1;">${esc(p.brand)}</div>
         </div>
         <div class="project-body">
           <div class="project-brand">${esc(p.brand)} ${p.projectType ? '· ' + esc(p.projectType) : ''}</div>
@@ -3303,8 +3464,8 @@ function viewProject(id) {
   const features = (p.features || []).map(f => f.trim()).filter(Boolean);
 
   body.innerHTML = `
-    <div class="modal-hero" style="background-image: ${getBrandGradient(p.type)};">
-      ${p.image ? `<img src="${esc(p.image)}" alt="ภาพโครงการ ${esc(p.name)}" decoding="async" onerror="this.style.display='none';" />` : ''}
+    <div class="modal-hero${p.image ? '' : ' img-ready'}" style="background-image: ${getBrandGradient(p.type)};">
+      ${p.image ? `<img src="${esc(p.image)}" alt="ภาพโครงการ ${esc(p.name)}" fetchpriority="high" decoding="async" onload="markImageReady(this)" onerror="markImageFailed(this)" />` : ''}
       ${p.tag ? `<span class="modal-hero-tag">${esc(p.tag)}</span>` : ''}
       ${tier ? `<span class="project-status ${tier.cls} modal-hero-status">
         <svg class="icon" aria-hidden="true"><use href="${tier.icon}"/></svg>
@@ -3475,6 +3636,7 @@ setupCommaInputs();
 setupSpinners();
 setupProjectModal();
 setupTabScrollHint();
+setupImagePrewarm();
 // ไม่คำนวณอัตโนมัติตอนโหลดหน้า - รอให้ผู้ใช้กดปุ่ม "คำนวณ"
 </script>
 
