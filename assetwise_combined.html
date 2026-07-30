@@ -10,27 +10,74 @@
 <style>
 /* ============ SHARED BASE ============ */
 :root {
+  /* Brand — AssetWise navy + gold. Kept deliberately: brand identity
+     overrides the generic palette a design generator would suggest. */
   --aw-primary: #133666;
-  --aw-primary-light: #133666;
+  --aw-primary-light: #1d4d8f;   /* real lighter navy so gradients/hover read */
+  --aw-primary-dark: #0d2547;
   --aw-accent: #C5A572;
   --aw-accent-light: #d4b88a;
+  --aw-accent-dark: #7d6230;     /* gold darkened to 5.7:1 on white */
   --aw-cream: #FAF7F2;
   --aw-dark: #1a1a1a;
+
+  /* Neutrals — muted text stops at gray-600 (7.0:1 on white) per a11y floor */
   --aw-gray-50: #f9fafb;
   --aw-gray-100: #f3f4f6;
   --aw-gray-200: #e5e7eb;
   --aw-gray-300: #d1d5db;
+  --aw-gray-400: #9ca3af;
   --aw-gray-500: #6b7280;
+  --aw-gray-600: #4b5563;
   --aw-gray-700: #374151;
+  --aw-gray-800: #1f2937;
   --aw-gray-900: #133666;
-  --aw-success: #133666;
-  --aw-warning: #f59e0b;
-  --aw-danger: #ef4444;
-  --aw-shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
-  --aw-shadow: 0 4px 12px rgba(0,0,0,0.08);
-  --aw-shadow-lg: 0 20px 40px rgba(0,0,0,0.12);
+
+  /* Semantic — all AA against white at normal text size */
+  --aw-success: #15803d;
+  --aw-success-bg: #f0fdf4;
+  --aw-warning: #b45309;
+  --aw-warning-bg: #fffbeb;
+  --aw-danger: #dc2626;
+  --aw-danger-bg: #fef2f2;
+  --aw-info: #1d4d8f;
+  --aw-info-bg: #eff6ff;
+
+  /* Radius scale — one system instead of mixing 0 and 16px */
+  --aw-r-sm: 6px;
+  --aw-r-md: 10px;
+  --aw-r-lg: 16px;
+  --aw-r-pill: 999px;
+
+  --aw-shadow-sm: 0 1px 2px rgba(19,54,102,0.06);
+  --aw-shadow: 0 4px 12px rgba(19,54,102,0.10);
+  --aw-shadow-lg: 0 20px 40px rgba(19,54,102,0.14);
+
+  /* Focus ring — gold is invisible on white, so surface-aware pair */
+  --aw-focus-on-light: #133666;
+  --aw-focus-on-dark: #FFD700;
+
+  /* z-index scale */
+  --aw-z-base: 1;
+  --aw-z-raised: 10;
+  --aw-z-sticky: 100;
+  --aw-z-overlay: 500;
+  --aw-z-modal: 800;
+  --aw-z-skip: 1000;
+
+  /* Motion */
+  --aw-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --aw-dur: 200ms;
+
+  /* Sticky header clearance for scrollIntoView targets */
+  --aw-header-h: 92px;
+
+  /* Kiosk display: fixed light panel — opt out of UA dark inversion */
+  color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* ============ LED DISPLAY STYLES (Redesign) ============ */
 :root {
@@ -784,12 +831,13 @@ body.calc-mode .container {
   font-size: 1.25rem;
   padding: 1rem 1.15rem;
   border: 2px solid var(--aw-gray-200);
-  border-radius: 0;
+  border-radius: var(--aw-r-md);
   background: white;
-  transition: all 0.2s;
+  transition: border-color var(--aw-dur) var(--aw-ease), box-shadow var(--aw-dur) var(--aw-ease);
   color: var(--aw-gray-900);
   font-weight: 600;
   min-height: 60px;
+  width: 100%;
   touch-action: manipulation;
   -webkit-appearance: none;
   appearance: none;
@@ -797,56 +845,109 @@ body.calc-mode .container {
 .form-input:focus, .form-select:focus {
   outline: none;
   border-color: var(--aw-primary);
-  box-shadow: 0 0 0 4px rgba(6, 18, 32, 0.12);
+  box-shadow: 0 0 0 4px rgba(19, 54, 102, 0.14);
 }
-.form-input.with-suffix { padding-right: 5.4rem; }
-.input-wrapper { position: relative; }
+/* appearance:none strips the native arrow — draw one back in */
+.form-select {
+  padding-right: 3rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23133666' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  background-size: 20px 20px;
+  cursor: pointer;
+}
+/* ===== Stepper input group =====
+   Touch targets were 24x17px (two stacked chevrons). Rebuilt as a
+   flanking -/+ pair at 56x56 so a finger on a kiosk panel can hit them. */
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: 2px solid var(--aw-gray-200);
+  border-radius: var(--aw-r-md);
+  background: white;
+  overflow: hidden;
+  transition: border-color var(--aw-dur) var(--aw-ease), box-shadow var(--aw-dur) var(--aw-ease);
+}
+.input-wrapper:focus-within {
+  border-color: var(--aw-primary);
+  box-shadow: 0 0 0 4px rgba(19, 54, 102, 0.14);
+}
+.input-wrapper .form-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  text-align: center;
+  padding: 1rem 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.input-wrapper .form-input:focus { outline: none; box-shadow: none; }
+.form-input.with-suffix { padding-right: 0.5rem; }
+/* Hide native number spinners — the custom stepper replaces them */
+.form-input[type="number"]::-webkit-outer-spin-button,
+.form-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.form-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
 .input-suffix {
-  position: absolute;
-  right: 2.4rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--aw-gray-500);
-  font-size: 1rem;
+  align-self: center;
+  padding-right: 0.35rem;
+  color: var(--aw-gray-600);
+  font-size: 0.95rem;
   font-weight: 600;
   pointer-events: none;
-}
-.input-spinner {
-  position: absolute;
-  right: 0.4rem;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 2;
+  white-space: nowrap;
 }
 .spinner-btn {
-  width: 1.5rem;
-  height: 1.1rem;
+  flex: 0 0 auto;
+  width: 56px;
+  min-height: 56px;
   padding: 0;
-  border: 1px solid var(--aw-gray-200);
-  background: var(--aw-gray-50, #f7f8fa);
-  color: var(--aw-primary, #133666);
-  font-size: 0.55rem;
-  font-weight: 700;
-  line-height: 1;
+  border: none;
+  background: var(--aw-gray-50);
+  color: var(--aw-primary);
   cursor: pointer;
-  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background var(--aw-dur) var(--aw-ease), color var(--aw-dur) var(--aw-ease);
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
-.spinner-btn:hover { background: var(--aw-primary, #133666); color: white; border-color: var(--aw-primary, #133666); }
-.spinner-btn:active { transform: scale(0.92); }
+.spinner-btn:first-child { border-right: 1px solid var(--aw-gray-200); }
+.spinner-btn:last-child  { border-left: 1px solid var(--aw-gray-200); }
+.spinner-btn .icon { width: 22px; height: 22px; }
+/* Hover only where a real pointer exists, so touch never sticks */
+@media (hover: hover) and (pointer: fine) {
+  .spinner-btn:hover { background: var(--aw-primary); color: white; }
+}
+.spinner-btn:active { background: var(--aw-primary-dark); color: white; }
 .spinner-btn:focus-visible {
-  outline: 2px solid var(--aw-primary, #133666);
-  outline-offset: 1px;
+  outline: 3px solid var(--aw-focus-on-light);
+  outline-offset: -3px;
 }
 .spinner-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-.form-hint { font-size: 0.85rem; color: var(--aw-gray-500); margin-top: 0.4rem; }
+.form-hint { font-size: 0.875rem; color: var(--aw-gray-600); margin-top: 0.4rem; }
+
+/* Inline field error — sits under its own input, announced via role=alert */
+.field-error {
+  display: none;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--aw-danger);
+  line-height: 1.45;
+}
+.field-error.visible { display: flex; }
+.field-error .icon { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+.form-group.has-error .input-wrapper { border-color: var(--aw-danger); }
+.form-group.has-error .input-wrapper:focus-within {
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.16);
+}
 
 .btn {
   font-family: inherit;
@@ -1251,9 +1352,6 @@ body.calc-mode .container {
   .calc-result-value { font-size: clamp(1.65rem, 5vw, 2.5rem); }
   .calc-result-unit { font-size: 1.1rem; }
   .calc-result-desc { font-size: 0.8rem; padding: 0.7rem 1rem; margin-bottom: 1rem; }
-  .calc-result-ai { gap: 0.5rem; }
-  .calc-result-ai-label { font-size: 0.85rem; }
-  .calc-result-ai-btn { font-size: 0.9rem; padding: 0.6rem 1.25rem; min-height: 40px; }
 }
 .calc-form-section .form-group { margin-bottom: 1.5rem; }
 .tab-panel { display: none; }
@@ -1371,81 +1469,6 @@ body.calc-mode .container {
   border-radius: 0;
   border-left: 3px solid var(--aw-accent, #c5a572);
 }
-.calc-result-ai {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 0.25rem;
-  position: relative;
-  z-index: 1;
-}
-.calc-result-ai-label {
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.88);
-  letter-spacing: 0.01em;
-}
-.calc-result-ai-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #ffffff;
-  color: #2c3a4d;
-  border: none;
-  padding: 0.7rem 1.5rem;
-  border-radius: 999px;
-  font-family: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-  min-height: 44px;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-}
-.calc-result-ai-btn:hover {
-  background: var(--aw-accent);
-  color: var(--aw-primary);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-}
-.calc-result-ai-btn:active {
-  transform: translateY(0) scale(0.97);
-}
-.calc-result-ai-btn:focus-visible {
-  outline: 3px solid var(--aw-accent);
-  outline-offset: 3px;
-}
-.ai-sparkle {
-  font-size: 1.05rem;
-  line-height: 1;
-  display: inline-block;
-  color: var(--aw-accent, #c5a572);
-}
-.calc-result-more {
-  background: var(--aw-accent);
-  color: var(--aw-primary);
-  border: none;
-  padding: 1rem 2rem;
-  border-radius: 30px;
-  font-family: inherit;
-  font-size: 1.05rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
-  align-self: center;
-  box-shadow: 0 4px 12px rgba(197, 165, 114, 0.3);
-  min-height: 56px;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-}
-.calc-result-more:hover { background: var(--aw-accent-light); }
-.calc-result-more:active { transform: scale(0.96); background: var(--aw-accent-light); }
-
 .footer {
   text-align: center;
   padding: 2rem 1.5rem 3rem;
@@ -1454,8 +1477,9 @@ body.calc-mode .container {
   font-size: 0.8rem;
   border-top: 1px solid rgba(255,255,255,0.1);
 }
-.footer a { color: var(--aw-accent); text-decoration: none; }
-.footer a { color: var(--aw-primary); text-decoration: none; }
+/* Was declared twice; the second rule won and painted navy links on the
+   navy footer (invisible). Gold is the readable one here. */
+.footer a { color: var(--aw-accent-light); text-decoration: underline; }
 
 .hidden { display: none !important; }
 
@@ -1669,27 +1693,14 @@ body.calc-mode .container {
   }
 }
 
-/* ===== Accessibility: Dark Mode ===== */
-@media (prefers-color-scheme: dark) {
-  /* Calculator screen in dark mode */
-  body.calc-mode {
-    background: #0a1f4d;
-    color: #e2e8f0;
-  }
-  body.calc-mode .form-input,
-  body.calc-mode .form-select {
-    background: #1e3a8a;
-    color: #ffffff;
-    border-color: rgba(197, 165, 114, 0.5);
-  }
-  body.calc-mode .form-label {
-    color: #e2e8f0;
-  }
-  body.calc-mode .card {
-    background: rgba(30, 58, 138, 0.5);
-    border-color: rgba(197, 165, 114, 0.3);
-  }
-}
+/* ===== Colour scheme =====
+   The previous dark-mode block only recoloured body/card/input, leaving
+   .calculator-card children and .calc-result-section hard-coded white —
+   producing white panels floating on navy with unreadable seams. This is a
+   fixed-brightness kiosk panel, so the page commits to its light theme
+   (`color-scheme: light` in :root) rather than shipping a half-done dark one.
+   If a dark theme is wanted later it needs to cover every surface token,
+   not just these four rules. */
 
 /* ===== Accessibility: Forced Colors (Windows High Contrast) ===== */
 @media (forced-colors: active) {
@@ -1757,22 +1768,33 @@ body.calc-mode .container {
   }
 }
 
-/* ===== Keyboard Navigation Focus ===== */
+/* ===== Keyboard Navigation Focus =====
+   Gold (#FFD700) is ~1.6:1 on white — invisible on the calculator's light
+   cards. Ring colour now follows the surface it sits on. */
 :focus-visible {
-  outline: 3px solid #FFD700;
+  outline: 3px solid var(--aw-focus-on-light);
   outline-offset: 2px;
 }
+/* Dark surfaces (LED poster, navy header, navy footer) keep the gold ring */
 .led-hotspot:focus-visible {
-  outline: 4px solid #FFD700;
+  outline: 4px solid var(--aw-focus-on-dark);
   outline-offset: 4px;
-  z-index: 20;
+  z-index: var(--aw-z-raised);
 }
-.btn-calc-primary:focus-visible,
+.back-btn:focus-visible,
 .cta-button:focus-visible,
-.back-btn:focus-visible {
-  outline: 4px solid #FFD700;
+.footer a:focus-visible {
+  outline: 3px solid var(--aw-focus-on-dark);
   outline-offset: 3px;
-  box-shadow: 0 0 0 4px rgba(255, 215, 0, 0.4);
+}
+.btn-calc-primary:focus-visible {
+  outline: 3px solid var(--aw-primary);
+  outline-offset: 3px;
+}
+
+/* Sticky header would otherwise cover any scrollIntoView target */
+#formCard, #breakdownSection, #projectsSection, #alertBox, .project-grid {
+  scroll-margin-top: calc(var(--aw-header-h) + 12px);
 }
 
 /* Skip-to-content link for screen readers / keyboard users */
@@ -1834,9 +1856,480 @@ input, select, textarea {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* =====================================================
+   ICONS — inline SVG sprite replaces the emoji that were
+   doing icon duty (⭐ 📍 📋 🔗 ⚠️ ℹ️ ✓ ▲ ▼). Emoji render
+   differently per OS/font, carry no semantics, and can't
+   inherit colour.
+   ===================================================== */
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon-filled { fill: currentColor; stroke: none; }
+
+/* =====================================================
+   ALERTS — role="alert", sits directly under the form
+   ===================================================== */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border-radius: var(--aw-r-md);
+  border-left: 4px solid currentColor;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin-bottom: 1.25rem;
+  animation: alertIn 220ms var(--aw-ease);
+}
+@keyframes alertIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.alert .icon { width: 22px; height: 22px; margin-top: 1px; }
+.alert-title { font-weight: 700; margin-bottom: 0.15rem; }
+.alert-body { font-weight: 400; white-space: pre-line; }
+.alert-warning { background: var(--aw-warning-bg); color: var(--aw-warning); }
+.alert-danger  { background: var(--aw-danger-bg);  color: var(--aw-danger); }
+.alert-info    { background: var(--aw-info-bg);    color: var(--aw-info); }
+.alert-body, .alert-title { color: var(--aw-gray-800); }
+.alert-warning .alert-title { color: #7c3f04; }
+.alert-danger .alert-title  { color: #991b1b; }
+.alert-info .alert-title    { color: #12386b; }
+
+/* =====================================================
+   MODAL — replaces window.alert(), which on a kiosk shows
+   an unstyled Chrome dialog the operator can't theme
+   ===================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 24, 48, 0.62);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: var(--aw-z-modal);
+  animation: fadeIn 180ms var(--aw-ease);
+}
+.modal-backdrop[hidden] { display: none; }
+.modal-panel {
+  background: white;
+  border-radius: var(--aw-r-lg);
+  box-shadow: var(--aw-shadow-lg);
+  max-width: 440px;
+  width: 100%;
+  padding: 1.75rem;
+  text-align: left;
+  animation: modalIn 220ms var(--aw-ease);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.modal-head { display: flex; align-items: center; gap: 0.65rem; margin-bottom: 0.85rem; }
+.modal-head .icon { width: 26px; height: 26px; color: var(--aw-primary); }
+.modal-title { font-size: 1.2rem; font-weight: 700; color: var(--aw-gray-900); }
+.modal-body { font-size: 1rem; color: var(--aw-gray-700); line-height: 1.6; margin-bottom: 1.5rem; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.6rem; }
+
+/* ===== Project detail dialog ===== */
+.modal-panel-project {
+  max-width: 620px;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(88dvh, 900px);
+}
+.modal-close {
+  position: absolute;
+  top: 0.85rem;
+  right: 0.85rem;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--aw-r-pill);
+  background: rgba(255,255,255,0.92);
+  color: var(--aw-gray-800);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--aw-shadow);
+  transition: background var(--aw-dur) var(--aw-ease), color var(--aw-dur) var(--aw-ease);
+  touch-action: manipulation;
+}
+.modal-close .icon { width: 22px; height: 22px; stroke-width: 2.5; }
+@media (hover: hover) and (pointer: fine) {
+  .modal-close:hover { background: var(--aw-primary); color: white; }
+}
+.modal-close:active { background: var(--aw-primary-dark); color: white; }
+
+.modal-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.modal-hero {
+  height: 210px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  flex-shrink: 0;
+}
+.modal-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.modal-hero-tag {
+  position: absolute;
+  top: 14px; left: 14px;
+  background: var(--aw-accent);
+  color: var(--aw-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--aw-r-sm);
+}
+.modal-hero-status {
+  position: absolute;
+  bottom: 14px; left: 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--aw-r-sm);
+}
+.modal-content { padding: 1.5rem; }
+.modal-eyebrow {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--aw-accent-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.modal-project-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--aw-gray-900);
+  line-height: 1.3;
+  margin: 0.25rem 0 0.85rem;
+}
+.modal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1.15rem;
+}
+.modal-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.95rem;
+  color: var(--aw-gray-700);
+}
+.modal-meta-item .icon { width: 18px; height: 18px; color: var(--aw-gray-500); }
+
+.modal-price {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.85rem;
+  background: var(--aw-cream);
+  border-radius: var(--aw-r-md);
+  padding: 1.15rem;
+  margin-bottom: 1rem;
+}
+.modal-price dt { font-size: 0.8rem; color: var(--aw-gray-600); font-weight: 600; }
+.modal-price dd {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--aw-gray-900);
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;
+}
+.modal-price .modal-price-main { font-size: 1.35rem; color: var(--aw-primary); }
+
+.modal-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 0.85rem 1rem;
+  border-radius: var(--aw-r-md);
+  border-left: 4px solid currentColor;
+  margin-bottom: 1.5rem;
+}
+.modal-verdict .icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+.modal-verdict.in-budget   { background: var(--aw-success-bg); color: var(--aw-success); }
+.modal-verdict.near-budget { background: var(--aw-warning-bg); color: var(--aw-warning); }
+.modal-verdict.over-budget { background: var(--aw-danger-bg);  color: var(--aw-danger); }
+
+.modal-section { margin-bottom: 1.5rem; }
+.modal-section h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--aw-gray-900);
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--aw-gray-200);
+}
+.modal-desc { font-size: 0.95rem; line-height: 1.75; color: var(--aw-gray-700); }
+.modal-features { list-style: none; display: grid; gap: 0.5rem; }
+.modal-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--aw-gray-700);
+}
+.modal-features .icon { width: 18px; height: 18px; color: var(--aw-success); flex-shrink: 0; margin-top: 2px; }
+
+.modal-qr { text-align: center; }
+.modal-qr img {
+  border: 1px solid var(--aw-gray-200);
+  border-radius: var(--aw-r-sm);
+  padding: 6px;
+  background: white;
+}
+.modal-qr p { font-size: 0.85rem; color: var(--aw-gray-600); margin-top: 0.5rem; }
+
+.modal-links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.modal-links .btn {
+  flex: 1 1 140px;
+  min-height: 52px;
+  font-size: 0.95rem;
+  padding: 0.85rem 1rem;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+.modal-links .btn .icon { width: 18px; height: 18px; }
+
+@media (max-width: 480px) {
+  .modal-backdrop { padding: 0; align-items: flex-end; }
+  .modal-panel-project {
+    max-width: none;
+    max-height: 92dvh;
+    border-radius: var(--aw-r-lg) var(--aw-r-lg) 0 0;
+  }
+  .modal-hero { height: 170px; }
+  .modal-content { padding: 1.25rem; }
+  .modal-project-name { font-size: 1.3rem; }
+  .modal-links .btn { flex: 1 1 100%; }
+}
+
+/* =====================================================
+   TAB SEMANTICS — visual state now follows aria-selected
+   so the styling can't drift from what AT announces
+   ===================================================== */
+.calc-tab[aria-selected="true"] {
+  color: var(--aw-primary);
+  background: white;
+  border-bottom-color: var(--aw-primary);
+}
+.project-tab[aria-pressed="true"] {
+  background: var(--aw-primary);
+  color: white;
+  border-color: var(--aw-primary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .calc-tab:hover:not([aria-selected="true"]) { background: var(--aw-gray-100); color: var(--aw-gray-800); }
+  .project-tab:hover:not([aria-pressed="true"]) { border-color: var(--aw-primary); color: var(--aw-primary); }
+}
+
+/* Horizontal tab strip: fade hints that there is more to scroll */
+.project-tabs-wrap { position: relative; }
+.project-tabs-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0.5rem;
+  width: 2.5rem;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.96));
+  opacity: 0;
+  transition: opacity var(--aw-dur) var(--aw-ease);
+}
+.project-tabs-wrap.can-scroll-end::after { opacity: 1; }
+.project-tabs { scroll-snap-type: x proximity; }
+.project-tab { scroll-snap-align: start; }
+
+/* =====================================================
+   BUDGET STATUS — was colour-only (green/red). Pairs an
+   icon with the colour so it survives colour blindness
+   and forced-colors mode.
+   ===================================================== */
+.project-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.project-status .icon { width: 15px; height: 15px; stroke-width: 2.5; }
+.project-status.in-budget   { background: var(--aw-success); color: white; }
+.project-status.near-budget { background: var(--aw-warning); color: white; }
+.project-status.over-budget { background: var(--aw-danger);  color: white; }
+.price-range { display: flex; flex-direction: column; gap: 0.2rem; }
+.price-range-flag { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; }
+.price-range-flag .icon { width: 16px; height: 16px; }
+.price-range-flag.in-budget   { color: var(--aw-success); }
+.price-range-flag.near-budget { color: var(--aw-warning); }
+.price-range-flag.over-budget { color: var(--aw-danger); }
+.project-location .icon { width: 17px; height: 17px; color: var(--aw-gray-500); }
+.project-tab .icon { width: 17px; height: 17px; }
+
+/* Money figures: fixed-width digits so the value doesn't jitter as it
+   changes, and no mid-number line breaks */
+.calc-result-value,
+.legend-value,
+.price-value,
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+/* Result panel empty state — before the first calculation the panel used
+   to read a bare "0", which looks like a computed answer of zero */
+.result-empty { color: var(--aw-gray-400); }
+.calc-result-section .calc-result-value { transition: color var(--aw-dur) var(--aw-ease); }
+
+/* Real hover feedback: --aw-primary-light used to equal --aw-primary, so
+   every :hover on a primary button was a no-op */
+@media (hover: hover) and (pointer: fine) {
+  .btn-calc-primary:hover { background: var(--aw-primary-light); }
+  .btn-calc-secondary:hover { background: var(--aw-gray-50); border-color: var(--aw-gray-300); }
+  .project-card:hover {
+    border-color: var(--aw-gray-300);
+    box-shadow: var(--aw-shadow);
+  }
+}
+.project-card { cursor: default; }
+
+/* Consistent corner radius — cards/buttons/inputs were mixing 0 and 16px */
+.card { border-radius: var(--aw-r-lg); }
+.calculator-card { border-radius: var(--aw-r-lg); }
+.btn, .btn-calc-primary, .btn-calc-secondary { border-radius: var(--aw-r-md); }
+.breakdown { border-radius: var(--aw-r-lg); }
+.calc-result-desc { border-radius: var(--aw-r-sm); }
+.project-tab { border-radius: var(--aw-r-md); }
+
+/* Muted small text: gray-500 at <1rem is a 4.8:1 squeak-past. gray-600
+   takes the same copy to 7.0:1. */
+.card-subtitle, .price-label, .stat-label, .stat-note,
+.calc-result-desc, .legend-text { color: var(--aw-gray-600); }
+
+/* Dead rules: .calc-result-ai* set white text on the white result panel.
+   The markup that used them is gone; the CSS is removed so it can't be
+   reintroduced invisibly. */
+
+/* Viewport units: 100vh overflows under mobile browser chrome */
+.led-display { min-height: 100dvh; }
+
+/* =====================================================
+   Layout for markup that previously carried inline styles
+   ===================================================== */
+.back-btn, .project-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.back-btn .icon { width: 20px; height: 20px; }
+
+.project-action {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+.project-action .btn {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.95rem;
+  padding: 0.85rem 0.75rem;
+  min-height: 52px;
+  gap: 0.4rem;
+}
+.project-action .btn .icon { width: 18px; height: 18px; }
+.project-action .btn-primary { text-decoration: none; }
+/* Side by side, the two labels wrap unevenly under ~420px */
+@media (max-width: 419px) {
+  .project-action { flex-direction: column; }
+  .project-action .btn { width: 100%; }
+}
+.project-blurb {
+  font-size: 0.85rem;
+  color: var(--aw-gray-600);
+  line-height: 1.55;
+  margin-bottom: 0.85rem;
+}
+
+/* Empty state for the brand filter — was a bare line of grey text */
+.project-empty {
+  grid-column: 1 / -1;
+  padding: 3rem 1.5rem;
+  text-align: center;
+  color: var(--aw-gray-600);
+}
+.project-empty .icon {
+  width: 44px;
+  height: 44px;
+  color: var(--aw-gray-400);
+  margin-bottom: 0.85rem;
+}
+.project-empty p { font-size: 1.05rem; font-weight: 600; color: var(--aw-gray-700); }
+.project-empty-hint { font-size: 0.9rem; font-weight: 400; margin-top: 0.35rem; color: var(--aw-gray-600); }
+
+/* The gold brand label sits on white — #C5A572 is 2.1:1 there */
+.project-brand { color: var(--aw-accent-dark); }
 </style>
 </head>
 <body>
+
+<!-- ============ ICON SPRITE ============
+     Lucide-style 24x24 outline icons, one consistent set. Replaces the
+     emoji previously used as UI icons. -->
+<svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14l-5-4.87 6.91-1.01L12 2Z"/></symbol>
+  <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h6M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-calculator" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-search-x" viewBox="0 0 24 24"><path d="m13.5 8.5-5 5M8.5 8.5l5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15M9 3.236v15"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+</svg>
 
 <!-- Skip link for keyboard / screen reader users -->
 <a href="#main-content" class="skip-link">ข้ามไปยังเนื้อหาหลัก</a>
@@ -1871,83 +2364,125 @@ input, select, textarea {
 
 <header class="header">
   <div class="header-inner">
-    <button class="back-btn" onclick="showLED()">← กลับหน้าแรก</button>
+    <button type="button" class="back-btn" onclick="showLED()">
+      <svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      <span>กลับหน้าแรก</span>
+    </button>
     <div class="logo-text">ASSETWISE</div>
   </div>
 </header>
 
-<main class="container">
+<!-- Was a second <main> nested inside #main-content: only one <main> is
+     allowed per document, and AT landmark navigation breaks on duplicates. -->
+<div class="container">
 
-  <section class="card calculator-card" id="formCard">
-    <h2 class="calculator-title">โปรแกรมคำนวณสินเชื่อ</h2>
+  <section class="card calculator-card" id="formCard" aria-labelledby="calcTitle">
+    <h2 class="calculator-title" id="calcTitle">โปรแกรมคำนวณสินเชื่อ</h2>
 
-    <div class="calculator-tabs" role="tablist">
-      <button class="calc-tab active" data-tab="capacity" type="button">ความสามารถในการกู้</button>
-      <button class="calc-tab" data-tab="installment" type="button">ประมาณเงินผ่อนต่อเดือน</button>
+    <div class="calculator-tabs" role="tablist" aria-label="โหมดการคำนวณ">
+      <button class="calc-tab" data-tab="capacity" type="button"
+              role="tab" id="tab-capacity" aria-controls="loanForm"
+              aria-selected="true" tabindex="0">ความสามารถในการกู้</button>
+      <button class="calc-tab" data-tab="installment" type="button"
+              role="tab" id="tab-installment" aria-controls="installmentForm"
+              aria-selected="false" tabindex="-1">ประมาณเงินผ่อนต่อเดือน</button>
     </div>
 
     <div class="calculator-body">
       <div class="calc-form-section">
-        <form id="loanForm" class="tab-panel active" data-panel="capacity" onsubmit="event.preventDefault(); calculateLoan();">
-          <div class="form-group">
-            <label class="form-label">รายได้ต่อเดือน (รวมรายได้ผู้ร่วมกู้ด้วย) (ถ้ามี)</label>
+        <form id="loanForm" class="tab-panel active" data-panel="capacity"
+              role="tabpanel" aria-labelledby="tab-capacity"
+              novalidate onsubmit="event.preventDefault(); calculateLoan();">
+          <div class="form-group" data-field="income">
+            <label class="form-label" for="income">รายได้ต่อเดือน (รวมรายได้ผู้ร่วมกู้ด้วย) (ถ้ามี)</label>
             <div class="input-wrapper">
-              <input type="text" inputmode="decimal" id="income" class="form-input with-suffix comma-input" value="25,000" data-step="500" min="0" autocomplete="off" required />
+              <button type="button" class="spinner-btn" data-target="income" data-dir="down" aria-label="ลดรายได้ต่อเดือน 500 บาท">
+                <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+              </button>
+              <input type="text" inputmode="decimal" id="income" class="form-input with-suffix comma-input" value="25,000" data-step="500" min="0" autocomplete="off" aria-describedby="income-error" />
               <span class="input-suffix">บาท</span>
-              <div class="input-spinner">
-                <button type="button" class="spinner-btn" data-target="income" data-dir="up" aria-label="เพิ่ม">▲</button>
-                <button type="button" class="spinner-btn" data-target="income" data-dir="down" aria-label="ลด">▼</button>
-              </div>
+              <button type="button" class="spinner-btn" data-target="income" data-dir="up" aria-label="เพิ่มรายได้ต่อเดือน 500 บาท">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
             </div>
+            <p class="field-error" id="income-error" role="alert">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"/></svg>
+              <span></span>
+            </p>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">ภาระหนี้ที่ต้องจ่ายชำระต่อเดือน (ถ้ามี)</label>
+          <div class="form-group" data-field="debt">
+            <label class="form-label" for="debt">ภาระหนี้ที่ต้องจ่ายชำระต่อเดือน (ถ้ามี)</label>
             <div class="input-wrapper">
-              <input type="text" inputmode="decimal" id="debt" class="form-input with-suffix comma-input" value="8,000" data-step="500" min="0" autocomplete="off" required />
+              <button type="button" class="spinner-btn" data-target="debt" data-dir="down" aria-label="ลดภาระหนี้ต่อเดือน 500 บาท">
+                <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+              </button>
+              <input type="text" inputmode="decimal" id="debt" class="form-input with-suffix comma-input" value="8,000" data-step="500" min="0" autocomplete="off" aria-describedby="debt-error" />
               <span class="input-suffix">บาท</span>
-              <div class="input-spinner">
-                <button type="button" class="spinner-btn" data-target="debt" data-dir="up" aria-label="เพิ่ม">▲</button>
-                <button type="button" class="spinner-btn" data-target="debt" data-dir="down" aria-label="ลด">▼</button>
-              </div>
+              <button type="button" class="spinner-btn" data-target="debt" data-dir="up" aria-label="เพิ่มภาระหนี้ต่อเดือน 500 บาท">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
             </div>
+            <p class="field-error" id="debt-error" role="alert">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"/></svg>
+              <span></span>
+            </p>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">ระยะเวลาที่กู้ยืม (ปี)</label>
+          <div class="form-group" data-field="tenureInput">
+            <label class="form-label" for="tenureInput">ระยะเวลาที่กู้ยืม (ปี)</label>
             <div class="input-wrapper">
-              <input type="number" id="tenureInput" class="form-input with-suffix" value="30" min="1" max="40" data-step="1" required />
+              <button type="button" class="spinner-btn" data-target="tenureInput" data-dir="down" aria-label="ลดระยะเวลากู้ 1 ปี">
+                <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+              </button>
+              <input type="number" id="tenureInput" class="form-input with-suffix" value="30" min="1" max="40" data-step="1" aria-describedby="tenure-hint tenureInput-error" />
               <span class="input-suffix">ปี</span>
-              <div class="input-spinner">
-                <button type="button" class="spinner-btn" data-target="tenureInput" data-dir="up" aria-label="เพิ่ม">▲</button>
-                <button type="button" class="spinner-btn" data-target="tenureInput" data-dir="down" aria-label="ลด">▼</button>
-              </div>
+              <button type="button" class="spinner-btn" data-target="tenureInput" data-dir="up" aria-label="เพิ่มระยะเวลากู้ 1 ปี">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
             </div>
+            <div class="form-hint" id="tenure-hint">กำหนดได้ 1–40 ปี</div>
+            <p class="field-error" id="tenureInput-error" role="alert">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"/></svg>
+              <span></span>
+            </p>
           </div>
 
           <div class="form-actions">
             <button type="submit" class="btn-calc-primary">คำนวณ</button>
             <button type="button" class="btn-calc-secondary" onclick="resetForm()">ล้างข้อมูล</button>
           </div>
+
+          <!-- Errors belong next to the form that produced them, not below
+               the results further down the page. -->
+          <div id="alertBox" aria-live="polite"></div>
         </form>
 
-        <form id="installmentForm" class="tab-panel" data-panel="installment" onsubmit="event.preventDefault(); calculateInstallment();">
-          <div class="form-group">
-            <label class="form-label">วงเงินกู้ที่ต้องการ</label>
+        <form id="installmentForm" class="tab-panel" data-panel="installment"
+              role="tabpanel" aria-labelledby="tab-installment"
+              novalidate onsubmit="event.preventDefault(); calculateInstallment();">
+          <div class="form-group" data-field="loanAmount">
+            <label class="form-label" for="loanAmount">วงเงินกู้ที่ต้องการ</label>
             <div class="input-wrapper">
-              <input type="text" inputmode="decimal" id="loanAmount" class="form-input with-suffix comma-input" value="3,000,000" data-step="100000" min="0" autocomplete="off" required />
+              <button type="button" class="spinner-btn" data-target="loanAmount" data-dir="down" aria-label="ลดวงเงินกู้ 100,000 บาท">
+                <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+              </button>
+              <input type="text" inputmode="decimal" id="loanAmount" class="form-input with-suffix comma-input" value="3,000,000" data-step="100000" min="0" autocomplete="off" aria-describedby="loanAmount-hint loanAmount-error" />
               <span class="input-suffix">บาท</span>
-              <div class="input-spinner">
-                <button type="button" class="spinner-btn" data-target="loanAmount" data-dir="up" aria-label="เพิ่ม">▲</button>
-                <button type="button" class="spinner-btn" data-target="loanAmount" data-dir="down" aria-label="ลด">▼</button>
-              </div>
+              <button type="button" class="spinner-btn" data-target="loanAmount" data-dir="up" aria-label="เพิ่มวงเงินกู้ 100,000 บาท">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
             </div>
-            <div class="form-hint">ระบุวงเงินกู้ที่ต้องการ (เช่น 3,000,000 บาท)</div>
+            <div class="form-hint" id="loanAmount-hint">ระบุวงเงินกู้ที่ต้องการ (เช่น 3,000,000 บาท)</div>
+            <p class="field-error" id="loanAmount-error" role="alert">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"/></svg>
+              <span></span>
+            </p>
           </div>
 
           <div class="form-group">
-            <label class="form-label">อัตราดอกเบี้ยต่อปี (%)</label>
-            <select id="rateSelect2" class="form-select" required>
+            <label class="form-label" for="rateSelect2">อัตราดอกเบี้ยต่อปี (%)</label>
+            <select id="rateSelect2" class="form-select">
               <option value="5.4" selected>5.40%</option>
               <option value="5.5">5.50% (Fixed 3 ปี)</option>
               <option value="6.0">6.00% (Fixed 5 ปี)</option>
@@ -1956,30 +2491,38 @@ input, select, textarea {
             </select>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">ระยะเวลาที่กู้ยืม (ปี)</label>
+          <div class="form-group" data-field="tenureInput2">
+            <label class="form-label" for="tenureInput2">ระยะเวลาที่กู้ยืม (ปี)</label>
             <div class="input-wrapper">
-              <input type="number" id="tenureInput2" class="form-input with-suffix" value="30" min="1" max="40" data-step="1" required />
+              <button type="button" class="spinner-btn" data-target="tenureInput2" data-dir="down" aria-label="ลดระยะเวลากู้ 1 ปี">
+                <svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg>
+              </button>
+              <input type="number" id="tenureInput2" class="form-input with-suffix" value="30" min="1" max="40" data-step="1" aria-describedby="tenure2-hint tenureInput2-error" />
               <span class="input-suffix">ปี</span>
-              <div class="input-spinner">
-                <button type="button" class="spinner-btn" data-target="tenureInput2" data-dir="up" aria-label="เพิ่ม">▲</button>
-                <button type="button" class="spinner-btn" data-target="tenureInput2" data-dir="down" aria-label="ลด">▼</button>
-              </div>
+              <button type="button" class="spinner-btn" data-target="tenureInput2" data-dir="up" aria-label="เพิ่มระยะเวลากู้ 1 ปี">
+                <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>
+              </button>
             </div>
+            <div class="form-hint" id="tenure2-hint">กำหนดได้ 1–40 ปี</div>
+            <p class="field-error" id="tenureInput2-error" role="alert">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"/></svg>
+              <span></span>
+            </p>
           </div>
 
           <div class="form-actions">
             <button type="submit" class="btn-calc-primary">คำนวณค่างวด</button>
-            <button type="reset" class="btn-calc-secondary">ล้างข้อมูล</button>
+            <button type="button" class="btn-calc-secondary" onclick="resetInstallmentForm()">ล้างข้อมูล</button>
           </div>
         </form>
       </div>
 
-      <div class="calc-result-section">
+      <!-- aria-live so the recalculated figure is announced, not just repainted -->
+      <div class="calc-result-section" aria-live="polite">
         <div class="result-content active" data-result="capacity">
           <div class="calc-result-label">คำนวณวงเงินที่สามารถกู้ได้</div>
           <div class="calc-result-row">
-            <div class="calc-result-value" id="mainResultValue">0</div>
+            <div class="calc-result-value result-empty" id="mainResultValue">—</div>
             <div class="calc-result-unit">บาท*</div>
           </div>
           <div class="calc-result-desc">
@@ -1991,7 +2534,7 @@ input, select, textarea {
         <div class="result-content" data-result="installment">
           <div class="calc-result-label">ค่างวดต่อเดือนที่ต้องชำระ</div>
           <div class="calc-result-row">
-            <div class="calc-result-value" id="installmentResultValue">0</div>
+            <div class="calc-result-value result-empty" id="installmentResultValue">—</div>
             <div class="calc-result-unit">บาท / เดือน*</div>
           </div>
           <div class="calc-result-desc" id="installmentResultDesc">
@@ -2044,38 +2587,50 @@ input, select, textarea {
       </div>
     </div>
 
-    <div id="alertBox"></div>
-
-    <section class="card" id="projectsSection" hidden>
+    <section class="card" id="projectsSection" aria-labelledby="projectsTitle" hidden>
       <div class="card-header">
-        <div class="step-num">2</div>
+        <div class="step-num" aria-hidden="true">2</div>
         <div>
-          <div class="card-title">โครงการที่เหมาะกับคุณ</div>
+          <h2 class="card-title" id="projectsTitle">โครงการที่เหมาะกับคุณ</h2>
           <div class="card-subtitle" id="recommendationNote">คัดสรรจากวงเงินกู้และงบประมาณของคุณ</div>
         </div>
       </div>
 
-      <div class="project-tabs" id="projectTabs">
-        <button class="project-tab active" data-filter="recommended">⭐ แนะนำสำหรับคุณ</button>
-        <button class="project-tab" data-filter="all">ทั้งหมด (37)</button>
-        <button class="project-tab" data-filter="kave">KAVE</button>
-        <button class="project-tab" data-filter="atmoz">ATMOZ</button>
-        <button class="project-tab" data-filter="modiz">MODIZ</button>
-        <button class="project-tab" data-filter="aquarous">AQUAROUS</button>
-        <button class="project-tab" data-filter="arbor">THE ARBOR</button>
-        <button class="project-tab" data-filter="maroon">MAROON</button>
-        <button class="project-tab" data-filter="kavalon">KAVALON</button>
-        <button class="project-tab" data-filter="honor">THE HONOR</button>
-        <button class="project-tab" data-filter="chann">CHANN</button>
-        <button class="project-tab" data-filter="esta">ESTA</button>
-        <button class="project-tab" data-filter="ivory">IVORY</button>
+      <div class="project-tabs-wrap">
+        <div class="project-tabs" id="projectTabs" role="group" aria-label="กรองโครงการตามแบรนด์">
+          <button type="button" class="project-tab" data-filter="recommended" aria-pressed="true">
+            <svg class="icon icon-filled" aria-hidden="true"><use href="#i-star"/></svg>
+            <span>แนะนำสำหรับคุณ</span>
+          </button>
+          <button type="button" class="project-tab" data-filter="all" aria-pressed="false">ทั้งหมด (37)</button>
+          <button type="button" class="project-tab" data-filter="kave" aria-pressed="false">KAVE</button>
+          <button type="button" class="project-tab" data-filter="atmoz" aria-pressed="false">ATMOZ</button>
+          <button type="button" class="project-tab" data-filter="modiz" aria-pressed="false">MODIZ</button>
+          <button type="button" class="project-tab" data-filter="aquarous" aria-pressed="false">AQUAROUS</button>
+          <button type="button" class="project-tab" data-filter="arbor" aria-pressed="false">THE ARBOR</button>
+          <button type="button" class="project-tab" data-filter="maroon" aria-pressed="false">MAROON</button>
+          <button type="button" class="project-tab" data-filter="kavalon" aria-pressed="false">KAVALON</button>
+          <button type="button" class="project-tab" data-filter="honor" aria-pressed="false">THE HONOR</button>
+          <button type="button" class="project-tab" data-filter="chann" aria-pressed="false">CHANN</button>
+          <button type="button" class="project-tab" data-filter="esta" aria-pressed="false">ESTA</button>
+          <button type="button" class="project-tab" data-filter="ivory" aria-pressed="false">IVORY</button>
+        </div>
       </div>
 
       <div class="project-grid" id="projectGrid"></div>
     </section>
 
-  </section>
-</main>
+  </div>
+
+<!-- Project detail dialog — replaces window.alert() -->
+<div class="modal-backdrop" id="projectModal" hidden>
+  <div class="modal-panel modal-panel-project" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <button type="button" class="modal-close" id="projectModalClose" aria-label="ปิดหน้าต่างรายละเอียดโครงการ">
+      <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+    </button>
+    <div class="modal-scroll" id="projectModalBody"></div>
+  </div>
+</div>
 
 <footer class="footer">
   <p>© 2026 Assetwise Public Company Limited. ข้อมูลนี้เป็นการประมาณการเบื้องต้นเท่านั้น</p>
@@ -2158,29 +2713,107 @@ function goToStep(step) {
 }
 
 function setupCalculatorTabs() {
-  const tabs = document.querySelectorAll('.calc-tab');
-  tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-      const targetTab = tab.dataset.tab;
-      tabs.forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      document.querySelectorAll('.tab-panel').forEach(p => {
-        p.classList.toggle('active', p.dataset.panel === targetTab);
-      });
-      document.querySelectorAll('.result-content').forEach(r => {
-        r.classList.toggle('active', r.dataset.result === targetTab);
-      });
+  const tabs = Array.from(document.querySelectorAll('.calc-tab'));
+
+  const activate = (tab, moveFocus) => {
+    const targetTab = tab.dataset.tab;
+    tabs.forEach(t => {
+      const on = t === tab;
+      // aria-selected drives both the announcement and the styling, so the
+      // two can't drift apart
+      t.setAttribute('aria-selected', String(on));
+      t.setAttribute('tabindex', on ? '0' : '-1');
+      t.classList.toggle('active', on);
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => {
+      p.classList.toggle('active', p.dataset.panel === targetTab);
+    });
+    document.querySelectorAll('.result-content').forEach(r => {
+      r.classList.toggle('active', r.dataset.result === targetTab);
+    });
+    if (moveFocus) tab.focus();
+  };
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => activate(tab, false));
+
+    // Roving tabindex: a tablist is one stop, arrows move between tabs
+    tab.addEventListener('keydown', e => {
+      let next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); activate(next, true); }
     });
   });
 }
 
+// ============ FIELD-LEVEL VALIDATION ============
+// Errors render under the input that caused them (role="alert" so they are
+// announced) instead of only as one banner detached from the form.
+function setFieldError(inputId, message) {
+  const input = document.getElementById(inputId);
+  const box = document.getElementById(inputId + '-error');
+  const group = input && input.closest('.form-group');
+  if (box) {
+    const span = box.querySelector('span');
+    if (span) span.textContent = message || '';
+    box.classList.toggle('visible', Boolean(message));
+  }
+  if (group) group.classList.toggle('has-error', Boolean(message));
+  if (input) {
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+}
+
+function clearFieldErrors(formId) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.querySelectorAll('[data-field]').forEach(g => {
+    g.classList.remove('has-error');
+    const err = g.querySelector('.field-error');
+    if (err) {
+      err.classList.remove('visible');
+      const span = err.querySelector('span');
+      if (span) span.textContent = '';
+    }
+    const input = g.querySelector('.form-input');
+    if (input) input.removeAttribute('aria-invalid');
+  });
+}
+
+function focusField(inputId) {
+  const input = document.getElementById(inputId);
+  if (input) input.focus();
+}
+
+// Writes a figure into a result slot and drops the placeholder styling
+function setResultValue(id, text, isEmpty) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('result-empty', Boolean(isEmpty));
+}
+
 function calculateInstallment() {
+  clearFieldErrors('installmentForm');
+
   const loanAmount = getNumber('loanAmount');
   const rate = getNumber('rateSelect2') || 6.0;
   const tenure = getNumber('tenureInput2') || 30;
 
+  // Was a native alert() — an unstyled browser dialog is the wrong
+  // affordance on a kiosk, and it says nothing about which field is wrong.
   if (loanAmount <= 0) {
-    alert('⚠️ กรุณากรอกวงเงินกู้ที่ต้องการ');
+    setFieldError('loanAmount', 'กรุณากรอกวงเงินกู้ที่ต้องการ (มากกว่า 0 บาท)');
+    focusField('loanAmount');
+    return;
+  }
+  if (tenure < 1 || tenure > 40) {
+    setFieldError('tenureInput2', 'ระยะเวลากู้ต้องอยู่ระหว่าง 1–40 ปี');
+    focusField('tenureInput2');
     return;
   }
 
@@ -2190,11 +2823,11 @@ function calculateInstallment() {
   const monthlyPayment = loanAmount * (monthlyRate * factor) / (factor - 1);
   const totalInterest = (monthlyPayment * tenureMonths) - loanAmount;
 
-  document.getElementById('installmentResultValue').textContent = Math.round(monthlyPayment).toLocaleString('th-TH');
+  setResultValue('installmentResultValue', Math.round(monthlyPayment).toLocaleString('th-TH'), false);
   document.getElementById('installmentResultDesc').innerHTML = `
     *คำนวณจากวงเงินกู้ ${loanAmount.toLocaleString('th-TH')} บาท<br>
     ดอกเบี้ย ${rate.toFixed(2)}% ต่อปี ผ่อน ${tenure} ปี<br>
-    <span style="color:var(--aw-primary); font-weight:600;">ดอกเบี้ยรวม: ${Math.round(totalInterest).toLocaleString('th-TH')} บาท</span>
+    <span style="color:var(--aw-primary); font-weight:700;">ดอกเบี้ยรวม: ${Math.round(totalInterest).toLocaleString('th-TH')} บาท</span>
   `;
 }
 
@@ -2328,19 +2961,28 @@ function calculateLoan() {
   const tenure = getNumber('tenureInput') || 30;
   const rate = 6.0; // fixed default rate
 
+  clearFieldErrors('loanForm');
+  clearAlert();
+
   if (income <= 0) {
-    showAlert('warning', '⚠️ กรุณากรอกรายได้', 'รายได้ต่อเดือนต้องมากกว่า 0 บาท');
+    setFieldError('income', 'รายได้ต่อเดือนต้องมากกว่า 0 บาท');
+    focusField('income');
     return;
   }
   if (tenure < 1 || tenure > 40) {
-    showAlert('warning', '⚠️ ระยะเวลากู้ไม่ถูกต้อง', 'ระยะเวลากู้ต้องอยู่ระหว่าง 1-40 ปี');
+    setFieldError('tenureInput', 'ระยะเวลากู้ต้องอยู่ระหว่าง 1–40 ปี');
+    focusField('tenureInput');
     return;
   }
 
   const disposableIncome = (income * 0.7) - debt;
   if (disposableIncome <= 0) {
-    showAlert('warning', '⚠️ รายได้ไม่เพียงพอ',
-      `(รายได้ × 0.7) − หนี้ = ${Math.round(income * 0.7).toLocaleString()} − ${Math.round(debt).toLocaleString()} = ${Math.round(disposableIncome).toLocaleString()} บาท\nไม่สามารถคำนวณวงเงินกู้ได้`);
+    // Not a single-field problem — it's the relationship between the two,
+    // so it stays a banner but now sits inside the form and explains the sum.
+    setFieldError('debt', 'ภาระหนี้สูงเกินกว่ารายได้จะรองรับได้');
+    showAlert('warning', 'รายได้ไม่เพียงพอ',
+      `(รายได้ × 0.7) − ภาระหนี้ = ${Math.round(income * 0.7).toLocaleString('th-TH')} − ${Math.round(debt).toLocaleString('th-TH')} = ${Math.round(disposableIncome).toLocaleString('th-TH')} บาท\nลองลดภาระหนี้ หรือเพิ่มรายได้ผู้ร่วมกู้`);
+    focusField('debt');
     return;
   }
 
@@ -2369,19 +3011,20 @@ function calculateLoan() {
     maxLoanBase
   };
 
-  renderResults();
-
-  // Show breakdown + project recommendations after first successful calculation
+  // Reveal before rendering, so renderResults() can measure and scroll to a
+  // section that is actually laid out.
   const breakdownSection = document.getElementById('breakdownSection');
   if (breakdownSection) breakdownSection.removeAttribute('hidden');
   const projectsSection = document.getElementById('projectsSection');
   if (projectsSection) projectsSection.removeAttribute('hidden');
+
+  renderResults();
+  announce(`วงเงินที่สามารถกู้ได้ ${Math.round(maxLoan).toLocaleString('th-TH')} บาท`);
 }
 
 function renderResults() {
   const r = currentResults;
-  const mainResultValue = document.getElementById('mainResultValue');
-  if (mainResultValue) mainResultValue.textContent = Math.round(r.maxLoan).toLocaleString('th-TH');
+  setResultValue('mainResultValue', Math.round(r.maxLoan).toLocaleString('th-TH'), false);
 
   // Removed UI sections — null-safe in case they're absent
   const _setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -2411,24 +3054,45 @@ function renderResults() {
   document.getElementById('legendLoan').textContent = fmtFull(r.monthlyPayment);
   document.getElementById('legendRemaining').textContent = fmtFull((remainPct / 100) * total);
 
-  document.getElementById('alertBox').innerHTML = '';
-
+  clearAlert();
   renderProjects();
 
-  const resultsSection = document.getElementById('resultsSection');
-  if (resultsSection) resultsSection.classList.add('visible');
-
-  setTimeout(() => {
-    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 100);
+  // #resultsSection does not exist in this markup. The unguarded
+  // scrollIntoView below used to throw inside the timer on every calculation,
+  // so the page never scrolled to the result at all.
+  const target = document.getElementById('breakdownSection');
+  if (target && !target.hasAttribute('hidden')) {
+    setTimeout(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
 }
+
+// ============ BUDGET TIERS ============
+// A project just over the ceiling is a different conversation from one far
+// out of reach, so the flat in/out split becomes three bands.
+const NEAR_BUDGET_FACTOR = 1.10; // up to 10% over reads as "เกินงบเล็กน้อย"
+
+function budgetTier(priceMin, budgetMillion) {
+  if (priceMin <= budgetMillion) return 'in';
+  if (priceMin <= budgetMillion * NEAR_BUDGET_FACTOR) return 'near';
+  return 'over';
+}
+
+const BUDGET_TIERS = {
+  in:   { cls: 'in-budget',   icon: '#i-check-circle',   badge: 'อยู่ในงบ',        flag: 'ในงบประมาณ' },
+  near: { cls: 'near-budget', icon: '#i-alert-circle',   badge: 'เกินงบเล็กน้อย',  flag: 'เกินงบเล็กน้อย' },
+  over: { cls: 'over-budget', icon: '#i-x-circle',       badge: 'เกินงบ',          flag: 'สูงกว่างบ' }
+};
 
 function renderProjects() {
   const r = currentResults;
   const budgetMillion = r.maxLoan / 1000000;
 
+  // Widened from 1.05 to match NEAR_BUDGET_FACTOR, otherwise the "near"
+  // band existed as a label but never appeared in the recommended list.
   const recommended = PROJECTS.filter(p => {
-    return p.priceMin <= budgetMillion * 1.05 && p.priceMax >= budgetMillion * 0.3;
+    return p.priceMin <= budgetMillion * NEAR_BUDGET_FACTOR && p.priceMax >= budgetMillion * 0.3;
   }).sort((a, b) => {
     const aInBudget = a.priceMin <= budgetMillion ? 1 : 0;
     const bInBudget = b.priceMin <= budgetMillion ? 1 : 0;
@@ -2456,42 +3120,61 @@ function renderProjects() {
   const projectGrid = document.getElementById('projectGrid');
 
   if (displayProjects.length === 0) {
-    projectGrid.innerHTML = `<div style="grid-column: 1/-1; padding: 2rem; text-align: center; color: var(--aw-gray-500);">
-      ไม่พบโครงการในหมวดนี้
+    projectGrid.innerHTML = `<div class="project-empty">
+      <svg class="icon" aria-hidden="true"><use href="#i-search-x"/></svg>
+      <p>ไม่พบโครงการในหมวดนี้</p>
+      <p class="project-empty-hint">ลองเลือกแบรนด์อื่น หรือกด "ทั้งหมด"</p>
     </div>`;
     return;
   }
 
   projectGrid.innerHTML = displayProjects.map(p => {
     const isRecommended = recommended.includes(p) && currentFilter === 'recommended';
-    const inBudget = p.priceMin <= budgetMillion;
-    const budgetStatus = inBudget ? 'อยู่ในงบ' : 'เกินงบ';
-    const budgetClass = inBudget ? 'in-budget' : 'over-budget';
+    const tier = BUDGET_TIERS[budgetTier(p.priceMin, budgetMillion)];
     const featuresText = (p.features || []).slice(0, 3).join(' • ').trim();
     return `
       <div class="project-card ${isRecommended ? 'recommended' : ''}">
         <div class="project-image" style="background-image: ${getBrandGradient(p.type)};">
-          <img src="${p.image || ''}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.95;" />
-          <div class="project-tag">${p.tag}</div>
-          <div class="project-status ${budgetClass}">${budgetStatus}</div>
-          <div class="project-image-text" style="z-index:1;">${p.brand}</div>
+          <img src="${esc(p.image || '')}" alt="ภาพโครงการ ${esc(p.name)}" loading="lazy" decoding="async" onerror="this.style.display='none';" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.95;" />
+          <div class="project-tag">${esc(p.tag)}</div>
+          <div class="project-status ${tier.cls}">
+            <svg class="icon" aria-hidden="true"><use href="${tier.icon}"/></svg>
+            <span>${tier.badge}</span>
+          </div>
+          <div class="project-image-text" style="z-index:1;">${esc(p.brand)}</div>
         </div>
         <div class="project-body">
-          <div class="project-brand">${p.brand} ${p.projectType ? '· ' + p.projectType : ''}</div>
-          <div class="project-name">${p.name}</div>
-          <div class="project-location">📍 ${p.location}</div>
+          <div class="project-brand">${esc(p.brand)} ${p.projectType ? '· ' + esc(p.projectType) : ''}</div>
+          <h3 class="project-name">${esc(p.name)}</h3>
+          <div class="project-location">
+            <svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>
+            <span>${esc(p.location)}</span>
+          </div>
           <div class="project-price">
             <div class="price-label">ราคาเริ่มต้น</div>
-            <div class="price-value">${p.priceDisplay || p.priceMin.toFixed(2) + ' ล้าน'}</div>
-            <div class="price-range">${inBudget ? '✓ ในงบประมาณ' : '⚠ สูงกว่างบ'}<div style="margin-top: 0.2rem;">ราคาสูงสุดของโครงการ: ${p.priceMax.toFixed(2)} ล้านบาท</div></div>
+            <div class="price-value">${esc(p.priceDisplay || p.priceMin.toFixed(2) + ' ล้าน')}</div>
+            <div class="price-range">
+              <span class="price-range-flag ${tier.cls}">
+                <svg class="icon" aria-hidden="true"><use href="${tier.icon}"/></svg>
+                ${tier.flag}
+              </span>
+              <span>ราคาสูงสุดของโครงการ: ${p.priceMax.toFixed(2)} ล้านบาท</span>
+            </div>
           </div>
-          ${featuresText ? `<div style="font-size:0.8rem;color:var(--aw-gray-600);line-height:1.5;margin-bottom:0.85rem;">${featuresText}</div>` : ''}
+          ${featuresText ? `<div class="project-blurb">${esc(featuresText)}</div>` : ''}
           <div class="project-features">
-            ${(p.features || []).slice(0, 2).map(f => `<span class="feature-chip">${f.trim()}</span>`).join('')}
+            ${(p.features || []).slice(0, 2).map(f => `<span class="feature-chip">${esc(f.trim())}</span>`).join('')}
           </div>
-          <div class="project-action" style="display:flex;gap:0.5rem;">
-            <button class="btn btn-ghost" style="flex:1;" onclick="viewProject('${p.name}')">📋 รายละเอียด</button>
-            <a href="${p.projectUrl || '#'}" target="_blank" rel="noopener" class="btn btn-primary" style="flex:1;text-decoration:none;font-size:0.85rem;padding:0.65rem;">🔗 เว็บโครงการ</a>
+          <div class="project-action">
+            <button type="button" class="btn btn-ghost" data-project-id="${esc(p.id)}">
+              <svg class="icon" aria-hidden="true"><use href="#i-file-text"/></svg>
+              <span>รายละเอียด</span>
+            </button>
+            <a href="${esc(p.projectUrl || '#')}" target="_blank" rel="noopener" class="btn btn-primary">
+              <svg class="icon" aria-hidden="true"><use href="#i-external-link"/></svg>
+              <span>เว็บโครงการ</span>
+              <span class="sr-only">(เปิดในแท็บใหม่)</span>
+            </a>
           </div>
         </div>
       </div>
@@ -2520,36 +3203,262 @@ function setupProjectTabs() {
   document.getElementById('projectTabs').addEventListener('click', e => {
     const tab = e.target.closest('.project-tab');
     if (!tab) return;
-    document.querySelectorAll('.project-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.project-tab').forEach(t => {
+      t.classList.remove('active');
+      t.setAttribute('aria-pressed', 'false');
+    });
     tab.classList.add('active');
+    tab.setAttribute('aria-pressed', 'true');
     currentFilter = tab.dataset.filter;
     if (currentResults) renderProjects();
   });
 }
 
 function showAlert(type, title, message) {
-  document.getElementById('alertBox').innerHTML = `<div style="padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1rem; display: flex; align-items: flex-start; gap: 0.75rem; font-size: 0.9rem; background: ${type === 'warning' ? '#fef3c7' : '#eef6ff'}; color: ${type === 'warning' ? '#92400e' : '#1e40af'}; border-left: 4px solid ${type === 'warning' ? '#f59e0b' : '#3b82f6'};">
-    <div style="font-size: 1.15rem;">${type === 'warning' ? '⚠️' : 'ℹ️'}</div>
-    <div style="flex: 1;">
-      <div style="font-weight: 700; margin-bottom: 0.15rem;">${title}</div>
-      <div>${message}</div>
+  const box = document.getElementById('alertBox');
+  if (!box) return;
+  const icon = type === 'warning' ? '#i-alert-triangle' : '#i-info';
+  // No role="alert" here — #alertBox is a persistent aria-live region, and
+  // having both makes screen readers announce the message twice.
+  box.innerHTML = `<div class="alert alert-${type === 'warning' ? 'warning' : 'info'}">
+    <svg class="icon" aria-hidden="true"><use href="${icon}"/></svg>
+    <div>
+      <div class="alert-title">${title}</div>
+      <div class="alert-body">${message}</div>
     </div>
   </div>`;
 }
 
-function resetForm() {
-  document.getElementById('income').value = 25000;
-  document.getElementById('debt').value = 8000;
-  document.getElementById('tenureInput').value = 30;
-  document.getElementById('resultsSection').classList.remove('visible');
-  const mainResultValue = document.getElementById('mainResultValue');
-  if (mainResultValue) mainResultValue.textContent = '3,300,000';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  calculateLoan();
+function clearAlert() {
+  const box = document.getElementById('alertBox');
+  if (box) box.innerHTML = '';
 }
 
-function viewProject(name) {
-  alert(`📌 ระบบจะเปิดหน้ารายละเอียดโครงการ: ${name}`);
+function resetForm() {
+  // Previously called .classList on #resultsSection, an element that does not
+  // exist — the TypeError aborted the function before calculateLoan() ran, so
+  // "ล้างข้อมูล" appeared to do nothing at all.
+  document.getElementById('income').value = '25,000';
+  document.getElementById('debt').value = '8,000';
+  document.getElementById('tenureInput').value = 30;
+  clearFieldErrors('loanForm');
+  clearAlert();
+
+  currentResults = null;
+  setResultValue('mainResultValue', '—', true);
+  ['breakdownSection', 'projectsSection'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('hidden', '');
+  });
+
+  document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  announce('ล้างข้อมูลแล้ว');
+  focusField('income');
+}
+
+function resetInstallmentForm() {
+  document.getElementById('loanAmount').value = '3,000,000';
+  document.getElementById('rateSelect2').value = '5.4';
+  document.getElementById('tenureInput2').value = 30;
+  clearFieldErrors('installmentForm');
+  // type="reset" left the previous result on screen next to cleared inputs
+  setResultValue('installmentResultValue', '—', true);
+  document.getElementById('installmentResultDesc').innerHTML =
+    '*การคำนวณนี้เป็นการประมาณการณ์เบื้องต้นเพื่อช่วยในการตัดสินใจ ขึ้นอยู่กับนโยบายของธนาคารและเงื่อนไขสินเชื่อแต่ละแห่ง';
+  announce('ล้างข้อมูลแล้ว');
+  focusField('loanAmount');
+}
+
+// ============ PROJECT DETAIL DIALOG ============
+// Replaces alert(): focus is trapped, Esc closes, focus returns to the
+// button that opened it. Project data is interpolated into HTML, so every
+// field goes through esc() first.
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+let modalReturnFocus = null;
+
+function viewProject(id) {
+  const modal = document.getElementById('projectModal');
+  const body = document.getElementById('projectModalBody');
+  if (!modal || !body) return;
+
+  const p = PROJECTS.find(x => x.id === id);
+  if (!p) return;
+
+  // Reuse the same tier the card showed, so the two can't disagree
+  const budgetMillion = currentResults ? currentResults.maxLoan / 1000000 : 0;
+  const tier = currentResults ? BUDGET_TIERS[budgetTier(p.priceMin, budgetMillion)] : null;
+
+  const features = (p.features || []).map(f => f.trim()).filter(Boolean);
+
+  body.innerHTML = `
+    <div class="modal-hero" style="background-image: ${getBrandGradient(p.type)};">
+      ${p.image ? `<img src="${esc(p.image)}" alt="ภาพโครงการ ${esc(p.name)}" decoding="async" onerror="this.style.display='none';" />` : ''}
+      ${p.tag ? `<span class="modal-hero-tag">${esc(p.tag)}</span>` : ''}
+      ${tier ? `<span class="project-status ${tier.cls} modal-hero-status">
+        <svg class="icon" aria-hidden="true"><use href="${tier.icon}"/></svg>
+        <span>${tier.badge}</span>
+      </span>` : ''}
+    </div>
+
+    <div class="modal-content">
+      <div class="modal-eyebrow">${esc(p.brand)}${p.projectType ? ' · ' + esc(p.projectType) : ''}</div>
+      <h2 class="modal-project-name" id="projectModalTitle">${esc(p.name)}</h2>
+
+      <div class="modal-meta">
+        <div class="modal-meta-item">
+          <svg class="icon" aria-hidden="true"><use href="#i-map-pin"/></svg>
+          <span>${esc(p.location)}</span>
+        </div>
+        ${p.status ? `<div class="modal-meta-item">
+          <svg class="icon" aria-hidden="true"><use href="#i-building"/></svg>
+          <span>${esc(p.status)}</span>
+        </div>` : ''}
+      </div>
+
+      <dl class="modal-price">
+        <div>
+          <dt>ราคาเริ่มต้น</dt>
+          <dd class="modal-price-main">${esc(p.priceDisplay || p.priceMin.toFixed(2) + ' ล้าน')}</dd>
+        </div>
+        <div>
+          <dt>ราคาสูงสุด</dt>
+          <dd>${p.priceMax.toFixed(2)} ล้านบาท</dd>
+        </div>
+        ${currentResults ? `<div>
+          <dt>วงเงินกู้ของคุณ</dt>
+          <dd>${budgetMillion.toFixed(2)} ล้านบาท</dd>
+        </div>` : ''}
+      </dl>
+
+      ${tier ? `<p class="modal-verdict ${tier.cls}">
+        <svg class="icon" aria-hidden="true"><use href="${tier.icon}"/></svg>
+        <span>${modalVerdictText(p, budgetMillion, tier)}</span>
+      </p>` : ''}
+
+      ${p.description ? `<section class="modal-section">
+        <h3>เกี่ยวกับโครงการ</h3>
+        <p class="modal-desc">${esc(p.description)}</p>
+      </section>` : ''}
+
+      ${features.length ? `<section class="modal-section">
+        <h3>จุดเด่น</h3>
+        <ul class="modal-features">
+          ${features.map(f => `<li>
+            <svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+            <span>${esc(f)}</span>
+          </li>`).join('')}
+        </ul>
+      </section>` : ''}
+
+      ${p.qrCode ? `<section class="modal-section modal-qr">
+        <img src="${esc(p.qrCode)}" alt="QR code ไปยังเว็บไซต์โครงการ ${esc(p.name)}" width="120" height="120" decoding="async" onerror="this.closest('.modal-qr').style.display='none';" />
+        <p>สแกนเพื่อดูโครงการบนมือถือ</p>
+      </section>` : ''}
+
+      <div class="modal-links">
+        ${p.projectUrl ? `<a class="btn btn-primary" href="${esc(p.projectUrl)}" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-external-link"/></svg>
+          <span>เว็บโครงการ</span><span class="sr-only">(เปิดในแท็บใหม่)</span>
+        </a>` : ''}
+        ${p.brochureUrl ? `<a class="btn btn-ghost" href="${esc(p.brochureUrl)}" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+          <span>โบรชัวร์</span><span class="sr-only">(เปิดในแท็บใหม่)</span>
+        </a>` : ''}
+        ${p.mapLink ? `<a class="btn btn-ghost" href="${esc(p.mapLink)}" target="_blank" rel="noopener">
+          <svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>
+          <span>แผนที่</span><span class="sr-only">(เปิดในแท็บใหม่)</span>
+        </a>` : ''}
+      </div>
+    </div>
+  `;
+
+  modalReturnFocus = document.activeElement;
+  modal.removeAttribute('hidden');
+  // Lock background scroll while the dialog owns the screen
+  document.body.style.overflow = 'hidden';
+  document.getElementById('projectModalClose').focus();
+  document.querySelector('.modal-scroll').scrollTop = 0;
+  announce(`รายละเอียดโครงการ ${p.name}`);
+}
+
+// "0.02 ล้านบาท" is a bad way to say 20,000 baht — switch unit below 1M
+function fmtMillion(m) {
+  if (Math.abs(m) < 1) return Math.round(m * 1000000).toLocaleString('th-TH') + ' บาท';
+  return m.toFixed(2) + ' ล้านบาท';
+}
+
+function modalVerdictText(p, budgetMillion, tier) {
+  if (tier.cls === 'in-budget') {
+    return `ราคาเริ่มต้นอยู่ในวงเงินกู้ของคุณ เหลืออีก ${fmtMillion(budgetMillion - p.priceMin)}`;
+  }
+  const gap = p.priceMin - budgetMillion;
+  const pct = ((gap / budgetMillion) * 100).toFixed(0);
+  if (tier.cls === 'near-budget') {
+    return `สูงกว่าวงเงินกู้ ${fmtMillion(gap)} (${pct}%) — อาจปรับได้ด้วยเงินดาวน์เพิ่มหรือเพิ่มผู้ร่วมกู้`;
+  }
+  return `สูงกว่าวงเงินกู้ ${fmtMillion(gap)} (${pct}%)`;
+}
+
+function closeProjectModal() {
+  const modal = document.getElementById('projectModal');
+  if (!modal || modal.hasAttribute('hidden')) return;
+  modal.setAttribute('hidden', '');
+  document.body.style.overflow = '';
+  if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
+  modalReturnFocus = null;
+}
+
+function setupProjectModal() {
+  const modal = document.getElementById('projectModal');
+  if (!modal) return;
+  document.getElementById('projectModalClose').addEventListener('click', closeProjectModal);
+  // Click on the backdrop itself (not the panel) dismisses
+  modal.addEventListener('click', e => { if (e.target === modal) closeProjectModal(); });
+
+  document.addEventListener('keydown', e => {
+    if (modal.hasAttribute('hidden')) return;
+    if (e.key === 'Escape') { closeProjectModal(); return; }
+    if (e.key !== 'Tab') return;
+    // Focus trap: the dialog now holds several links, so cycle within it
+    const items = Array.from(modal.querySelectorAll('button, a[href]'))
+      .filter(el => el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  // Delegated so cards re-rendered by the filters keep working, and so
+  // project names never have to survive a trip through an onclick string
+  const grid = document.getElementById('projectGrid');
+  if (grid) {
+    grid.addEventListener('click', e => {
+      const btn = e.target.closest('[data-project-id]');
+      if (btn) viewProject(btn.dataset.projectId);
+    });
+  }
+}
+
+// Fade hint on the brand filter strip only while there is more to scroll.
+// A ResizeObserver is needed because the strip is measured while
+// #projectsSection is still [hidden] (scrollWidth 0) at init time.
+function setupTabScrollHint() {
+  const wrap = document.querySelector('.project-tabs-wrap');
+  const strip = document.getElementById('projectTabs');
+  if (!wrap || !strip) return;
+  const update = () => {
+    const more = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 8;
+    wrap.classList.toggle('can-scroll-end', more);
+  };
+  strip.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  if (typeof ResizeObserver === 'function') new ResizeObserver(update).observe(strip);
+  update();
 }
 
 // ============ INIT ============
@@ -2557,6 +3466,8 @@ setupProjectTabs();
 setupCalculatorTabs();
 setupCommaInputs();
 setupSpinners();
+setupProjectModal();
+setupTabScrollHint();
 // ไม่คำนวณอัตโนมัติตอนโหลดหน้า - รอให้ผู้ใช้กดปุ่ม "คำนวณ"
 </script>
 
